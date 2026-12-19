@@ -20,7 +20,7 @@ jobs:
           file='NinjaGaiden_055_Release.zip'
           commit='7157baf074437a0678d044b75f0995104fb1a154'
           sha='fc0d7d06247b63e1b9eff63f85cda67ab58d0a3b6cd5193173b00239b12e4237'
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$file?ref=$commit" > "$file"
+          curl -fsSL --retry 4 --retry-all-errors "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$commit/$file" -o "$file"
           echo "$sha  $file" | sha256sum --check
           test "$(unzip -Z1 "$file")" = 'NinjaGaiden.bin'
           unzip -t "$file"
