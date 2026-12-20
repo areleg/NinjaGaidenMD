@@ -1,0 +1,37 @@
+name: Publish Ninja Gaiden MD v060
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-060.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'areleg/NinjaGaidenMD'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Build 060, publish release and test its public download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file='NinjaGaiden_060_ROM.zip'
+          commit='425a9724646b52dc7ae98f8c6b8798966e90e313'
+          sha='68de52ac98eab6428e5233e0181dc0a8c25efa2b2a1109da8504aeae779e0ca4'
+          curl -fsSL --retry 4 --retry-all-errors "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$commit/$file" -o "$file"
+          echo "$sha  $file" | sha256sum --check
+          test "$(unzip -Z1 "$file")" = 'NinjaGaiden_060.bin'
+          unzip -t "$file"
+          cat > notes.md <<'EOF'
+          Build 060 for Mega Drive / Genesis adds tornado exits to Stages 1–5 and glass-breaking entrances with tornado landings to Stages 2–6. It also updates the Stage 2 boss and rider colors. The Stage 6 ending is unchanged.
+
+          Download NinjaGaiden_060_ROM.zip below and extract NinjaGaiden_060.bin. Use an emulator that supports the 16 MiB SSF mapper. Stage transitions were tested in Genesis Plus GX.
+          EOF
+          gh release create v060 "$file" --repo "$GITHUB_REPOSITORY" --target "$commit" --latest --title 'Ninja Gaiden MD 060' --notes-file notes.md
+          url=$(gh release view v060 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "NinjaGaiden_060_ROM.zip") | .url')
+          test "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/v060/$file"
+          echo "$url"
+          curl -fsSL --retry 5 --retry-all-errors "$url" -o downloaded.zip
+          echo "$sha  downloaded.zip" | sha256sum --check
